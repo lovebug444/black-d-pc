@@ -108,7 +108,11 @@ target_link_libraries(blackrt PRIVATE ntdll bcrypt d3d9 windowscodecs ole32 user
 # Xbox SEH handlers run through the same fs:[0] chain; no SafeSEH tables anywhere in the process.
 # Full links, unused code dropped: an incremental link kept the import of a function no longer called (BCryptHash,
 # Windows 10 only), and the DLL must load on Windows 8 (every import has to exist there).
-target_link_options(blackrt PRIVATE -static-libgcc -static-libstdc++) # blackrt.map: port addresses in crash logs -> functions
+if(MSVC)
+  target_link_options(blackrt PRIVATE) # nothing extra: full links, unused code dropped (see above)
+else()
+  target_link_options(blackrt PRIVATE -static-libgcc -static-libstdc++) # blackrt.map: port addresses in crash logs -> functions
+endif()
 
 # black.exe: tiny stub with no CRT. Linked at 0x10000 with a large BSS so its own image owns the
 # XBE's address range (0x10000-0x587a40) before Windows can place heaps or stacks there.
@@ -118,5 +122,11 @@ add_executable(black stub/stub.c)
 target_link_libraries(black PRIVATE blackrt kernel32)
 set_property(TARGET black PROPERTY MSVC_RUNTIME_CHECKS "")
 target_compile_options(black PRIVATE -fno-stack-protector)
-target_link_options(black PRIVATE
-  -Wl,--image-base=0x10000 -Wl,--subsystem,windows -Wl,-e,StubEntry -Wl,--large-address-aware -nostdlib -static-libgcc)
+if(MSVC)
+  target_link_options(black PRIVATE
+    /BASE:0x10000 /FIXED /DYNAMICBASE:NO /NXCOMPAT:NO /SAFESEH:NO /LARGEADDRESSAWARE
+    /NODEFAULTLIB /ENTRY:StubEntry /SUBSYSTEM:WINDOWS /MANIFEST:NO /INCREMENTAL:NO)
+else()
+  target_link_options(black PRIVATE
+    -Wl,--image-base=0x10000 -Wl,--subsystem,windows -Wl,-e,StubEntry -Wl,--large-address-aware -nostdlib)
+endif()
