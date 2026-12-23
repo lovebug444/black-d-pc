@@ -63,6 +63,7 @@ struct Config {
     // for original Xbox games: BLACK then uses a 16:9 projection and its `_wide` UI layouts in the same 640x480
     // buffer (anamorphic), and the loader renders and shows that buffer at 16:9. --normal-aspect turns it off.
     bool widescreen = true;
+    bool aspect10 = false;          // black.ini "aspect = 16:10": wide picture at 16:10 instead of 16:9
     // The game's language (language.cpp): "auto" = the Windows user interface language, or a short name
     // (en es de fr it ja ko zh). The PAL disc carries several languages and its loading video is per language;
     // the NTSC-U disc has English only and always stays on English.
@@ -226,7 +227,7 @@ extern volatile int g_coop_bleed_left_ms;          // coop.cpp: our bleed-out co
 extern volatile int g_coop_revive_prog;            // coop.cpp: 0..1000 our revive of the downed partner
 extern volatile uint32_t g_coop_peer_bleed_ms;     // coop.cpp: the partner's countdown (their packet)
 extern volatile uint32_t g_coop_peer_revive;       // coop.cpp: the partner's revive of us, 0..1000 (their packet)
-extern volatile int g_coop_teardown;   // coop.cpp: the level is being left (session end / RETURN TO LOBBY) until the next load
+extern "C" volatile int g_coop_teardown;   // coop.cpp: the level is being left (session end / RETURN TO LOBBY) until the next load
 extern volatile uint32_t g_coop_mission_failed; // coop.cpp: both players went down -> the mission failed screen is up (no downed banner)
 bool coop_game_paused(void); // coop.cpp: co-op no-pause - the in-level pause menu is open (the world keeps running; no mouse-look)
 void coop_notify_x_press(unsigned char analogButtons[8]); // coop.cpp, called from read_pad AFTER the key bindings: the SURVIVOR's X revives the downed peer (and is eaten)

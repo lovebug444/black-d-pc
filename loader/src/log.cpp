@@ -151,7 +151,7 @@ static std::map<uint32_t, std::pair<std::string, uint32_t>> g_syms; // addr -> (
 
 void symbols_load(const std::wstring &csv_path)
 {
-    std::ifstream f(csv_path);
+    std::ifstream f(narrow(csv_path));
     if (!f) return;
     std::string line;
     std::getline(f, line); // header: address,name,size,section,refs

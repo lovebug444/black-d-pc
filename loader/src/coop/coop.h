@@ -12,6 +12,8 @@ bool coop_peer_spectating();              // coop_session.cpp: HOST, the hot joi
 void coop_hot_go(const char *why);        // coop_session.cpp: HOST, a checkpoint / a completed objective - the spectator joins                 // coop/coop_level.cpp: HOST, a checkpoint was kept (checkpoints.cpp) - the hot catch-up's objectives start after it        // coop/coop.cpp: HOST, a hot joiner got the snapshot - it becomes our partner   // fe/coop_menu.cpp: this session's lobby code ("" = none, e.g. a command-line session)   // coop_session.cpp: the host plays on alone (the partner left mid-level)
 
 #include <cstdint>
+bool coop_game_paused(void);   // co-op no-pause: the in-level pause menu is open
+extern "C" {
 
 // Install every co-op hook (player bridge, capture hooks, marker sockets, clone pilot).
 void install_coop_module();
@@ -37,7 +39,6 @@ extern volatile uint64_t g_coop_peer_skip_ms;
 // Joiner perception (coop_joiner_perception.cpp): the host's enemies notice and engage the joiner's clone.
 void coop_jp_install(void);
 void coop_jp_frame(uint32_t clone_body);
-bool coop_game_paused(void);   // co-op no-pause: the in-level pause menu is open
 
 // Route B: the marker overlay's draw helpers (device.cpp D3DDevice_Swap_after_compose).
 // coop_marker_screen fills out[] with fractions of the picture rect, false when the
@@ -67,3 +68,4 @@ extern volatile int g_clone_mvp_ok;
 extern volatile uint32_t g_coop_skin_mark;
 extern volatile uint32_t g_coop_clone_on;
 extern volatile uint32_t g_coop_skin_mark;   // skin hook -> draw.cpp (--helmet-scan): the clone's body draw is next
+}

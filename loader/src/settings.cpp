@@ -63,6 +63,11 @@ void settings_load()
         else if (k == "ppl") g_cfg.ppl = std::clamp(atoi(val), 0, 5);   // the CO-OP page's LIGHTING (d3d/ppl.h): 0 off, 1 low, 2 med, 3 high, 4 ultra; 5 = ultra + a head lamp (tests)
         else if (k == "fps") g_cfg.fps = fps_setting(atoi(val));
         else if (k == "widescreen") g_cfg.widescreen = v != 0;
+        else if (k == "aspect") {   // 4:3 / 16:9 / 16:10 - the wide picture's shape (16:10 fills a 16:10 panel)
+            if (!strcmp(val, "16:10")) { g_cfg.widescreen = true; g_cfg.aspect10 = true; }
+            else if (!strcmp(val, "16:9")) { g_cfg.widescreen = true; g_cfg.aspect10 = false; }
+            else if (!strcmp(val, "4:3")) { g_cfg.widescreen = false; g_cfg.aspect10 = false; }
+        }
         else if (k == "language") { if (language_valid(val)) g_cfg.language = val; }
         else if (k == "fullscreen") g_cfg.fullscreen = v != 0;
         else if (k == "gain") g_cfg.gain = std::clamp(v, 0.5f, 3.0f);
@@ -124,6 +129,7 @@ void settings_save()
     int fps = g_cfg.fps_next ? g_cfg.fps_next : g_cfg.fps; // a menu choice for the next run wins
     bool wide = g_cfg.widescreen_next >= 0 ? g_cfg.widescreen_next != 0 : g_cfg.widescreen;
     fprintf(f, "aa = %d\nfps = %d\nwidescreen = %d\nfullscreen = %d\n", g_cfg.aa ? 1 : 0, fps, wide ? 1 : 0, g_cfg.fullscreen ? 1 : 0);
+    fprintf(f, "aspect = %s\n", g_cfg.aspect10 ? "16:10" : (wide ? "16:9" : "4:3"));
     fprintf(f, "# auto = the Windows user interface language; or: en es de fr it ja ko zh\n");
     fprintf(f, "language = %s\n", g_cfg.language.c_str());
     fprintf(f, "gain = %.2f\ngamma = %.2f\n", g_cfg.gain, g_cfg.gamma);
