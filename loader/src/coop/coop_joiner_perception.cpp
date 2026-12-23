@@ -287,7 +287,7 @@ static bool jp_patch(uint32_t va, const uint8_t *expect, int len, void *thunk, c
     return true;
 }
 
-void coop_jp_install(void)
+extern "C" void coop_jp_install(void)
 {
     char e[8] = {0};
     if (GetEnvironmentVariableA("COOP_JOINER_PERCEPTION", e, sizeof e) && e[0] == '0') { logf("coop: joiner perception: OFF (COOP_JOINER_PERCEPTION=0)"); return; }
@@ -309,7 +309,7 @@ void coop_jp_install(void)
 }
 
 // every frame from the co-op step: the clone to perceive (host: the joiner's clone; joiner: 0, its enemies are puppets)
-void coop_jp_frame(uint32_t clone_body)
+extern "C" void coop_jp_frame(uint32_t clone_body)
 {
     g_jp_clone = g_jp_on ? clone_body : 0;
     static uint32_t f;
