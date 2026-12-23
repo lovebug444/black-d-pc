@@ -245,7 +245,6 @@ void coop_pup_release_all(const char *why)
             uint32_t avt = 0, dfn = 0; uint8_t att = 0;
             if (coop_safe_copy(&avt, o.src, 4) && avt == 0x0028BEF0 && coop_safe_copy(&dfn, avt + 8, 4) && dfn == 0x001CC980 &&
                 coop_safe_copy(&att, o.src + 0x88, 1) && att) {
-                extern volatile uint32_t g_fs2_agent, g_fs2_fn; void coop_thunk_agent_detach();
                 g_fs2_agent = o.src; g_fs2_fn = dfn; coop_thunk_agent_detach();
             }
             logf("coop: enemy sync: %s - %s %08x gets its real class %08x back (private link %08x; agent attached %u -> %u)", why, o.who, o.body, o.src, o.link,
@@ -1557,7 +1556,6 @@ extern "C" void coop_on_player_update(uint32_t ctrl)
                 if (fc0 >= 0.0f && ts >= fc0 && ts <= fc1) pkt.anim |= 8u;
             }
             {   // our free entity-pool entries (+1, 0 = unknown): the host's copies need room on BOTH copies
-                extern int coop_pool_free_ext(void);
                 int fr = coop_pool_free_ext(); if (fr < 0) fr = 0; if (fr > 250) fr = 250;
                 pkt.anim |= (uint32_t)(fr + 1) << 8;
             }

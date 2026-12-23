@@ -135,7 +135,8 @@ bool g_scissor_on;
 // in widescreen a picture with square pixels has x = 4/3 y. Kept within Direct3D 9's 8192 texture limit.
 void setup_render_scale(int pic_w, int pic_h)
 {
-    float aspect = g_cfg.widescreen ? 4.0f / 3.0f : 1.0f, w = (float)g_width, h = (float)g_height;
+    // the anamorphic de-squeeze: the game draws its wide picture (16:9 or 16:10) into 4:3 buffers
+    float aspect = g_cfg.widescreen ? (g_cfg.aspect10 ? 1.2f : 4.0f / 3.0f) : 1.0f, w = (float)g_width, h = (float)g_height;
     float sx = g_cfg.scale * aspect, sy = g_cfg.scale;
     if (g_cfg.render_native && pic_w > 0 && pic_h > 0) {
         sx = pic_w * g_cfg.render_factor / w;
@@ -896,7 +897,8 @@ HRESULT __stdcall Direct3D_CreateDevice(uint32_t Adapter, uint32_t DeviceType, u
     g_height = pp->BackBufferHeight ? pp->BackBufferHeight : 480;
     // The window and the host back buffer are the screen-sized output; the game renders into host render
     // targets at Xbox size x render scale, filtered into the back buffer at Swap.
-    if (!host3d::open_window(g_cfg.window_w, g_cfg.window_h, g_cfg.widescreen ? 16 : 4, g_cfg.widescreen ? 9 : 3))
+    if (!host3d::open_window(g_cfg.window_w, g_cfg.window_h, g_cfg.widescreen ? 16 : 4,
+                             g_cfg.widescreen ? (g_cfg.aspect10 ? 10 : 9) : 3))
         return D3DERR_NOTAVAILABLE;
     if (!host3d::create_device()) return D3DERR_NOTAVAILABLE;
     RECT frame, pic; // the picture's size in the window (for --resolution native)
