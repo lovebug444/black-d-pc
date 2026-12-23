@@ -63,18 +63,6 @@ static float desk_aspect_now()
     return 16.0f / 9.0f;
 }
 
-// The picture's shape right now: the window's own ratio windowed (it follows any resize), the monitor's
-// fullscreen, clamped to 4:3..21:9. With aspect = auto in black.ini this is what the game re-renders for.
-float host_picture_ratio(void)
-{
-    float r;
-    if (!g_cfg.aspect_auto) r = g_cfg.aspect10 ? 1.6f : (g_cfg.widescreen ? 16.0f / 9.0f : 4.0f / 3.0f);
-    else if (is_fullscreen()) r = g_desk_aspect;
-    else r = g_win_h > 0 ? (float)g_win_w / (float)g_win_h : 16.0f / 9.0f;
-    if (r < 4.0f / 3.0f) r = 4.0f / 3.0f;
-    if (r > 7.0f / 3.0f) r = 7.0f / 3.0f;
-    return r;
-}
 
 // Fullscreen at a fixed render height (PC SETTINGS > VIDEO > RESOLUTION 480P-2160P; user, 2026-11-13, issue #40):
 // the display is switched to a mode of that height with the desktop's shape (the panel's: 1280x720 for 720P on a
@@ -442,6 +430,19 @@ BOOL CALLBACK grow_to_monitor(HMONITOR, HDC, LPRECT r, LPARAM p)
 }
 
 } // namespace
+
+// The picture's shape right now: the window's own ratio windowed (it follows any resize), the monitor's
+// fullscreen, clamped to 4:3..21:9. With aspect = auto in black.ini this is what the game re-renders for.
+float host_picture_ratio(void)
+{
+    float r;
+    if (!g_cfg.aspect_auto) r = g_cfg.aspect10 ? 1.6f : (g_cfg.widescreen ? 16.0f / 9.0f : 4.0f / 3.0f);
+    else if (is_fullscreen()) r = g_desk_aspect;
+    else r = g_win_h > 0 ? (float)g_win_w / (float)g_win_h : 16.0f / 9.0f;
+    if (r < 4.0f / 3.0f) r = 4.0f / 3.0f;
+    if (r > 7.0f / 3.0f) r = 7.0f / 3.0f;
+    return r;
+}
 
 // Real screen pixels (no DPI bitmap stretching by Windows on scaled displays).
 void make_dpi_aware()
