@@ -456,6 +456,7 @@ void make_dpi_aware()
 bool open_window(int width, int height, int aspect_w, int aspect_h)
 {
     if (g_hwnd) return true;
+    g_desk_aspect = desk_aspect_now(); // the monitor's shape is the auto picture's starting point
     make_dpi_aware();
     g_aspect_w = aspect_w;
     g_aspect_h = aspect_h;

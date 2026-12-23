@@ -2186,7 +2186,16 @@ void aspect_probe()
             return;
         }
     }
-    if (++g_aspect_tries > 600) g_aspect_off = -1;
+    if (++g_aspect_tries > 600) {
+        g_aspect_off = -1;
+        // nothing matched: dump the neighbourhood so the real offset can be read off a log
+        logf("aspect: no projection-aspect float near renderer+0x74/0x7B4 (renderer %08x); floats in 0x60..0x7C0:", renderer);
+        for (uint32_t off = 0x60; off <= 0x7C0; off += 4) {
+            float v = 0;
+            memcpy(&v, (const void *)(uintptr_t)(renderer + off), 4);
+            if (v > 0.0001f && v < 100.0f) logf("aspect:   renderer+0x%x = %.4f", off, v);
+        }
+    }
 }
 } // namespace
 
