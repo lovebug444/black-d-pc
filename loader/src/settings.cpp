@@ -64,9 +64,9 @@ void settings_load()
         else if (k == "fps") g_cfg.fps = fps_setting(atoi(val));
         else if (k == "widescreen") g_cfg.widescreen = v != 0;
         else if (k == "aspect") {   // 4:3 / 16:9 / 16:10 - the wide picture's shape (16:10 fills a 16:10 panel)
-            if (val == "16:10") { g_cfg.widescreen = true; g_cfg.aspect10 = true; }
-            else if (val == "16:9") { g_cfg.widescreen = true; g_cfg.aspect10 = false; }
-            else if (val == "4:3") { g_cfg.widescreen = false; g_cfg.aspect10 = false; }
+            if (!strcmp(val, "16:10")) { g_cfg.widescreen = true; g_cfg.aspect10 = true; }
+            else if (!strcmp(val, "16:9")) { g_cfg.widescreen = true; g_cfg.aspect10 = false; }
+            else if (!strcmp(val, "4:3")) { g_cfg.widescreen = false; g_cfg.aspect10 = false; }
         }
         else if (k == "language") { if (language_valid(val)) g_cfg.language = val; }
         else if (k == "fullscreen") g_cfg.fullscreen = v != 0;
