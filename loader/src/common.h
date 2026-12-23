@@ -64,6 +64,7 @@ struct Config {
     // buffer (anamorphic), and the loader renders and shows that buffer at 16:9. --normal-aspect turns it off.
     bool widescreen = true;
     bool aspect10 = false;          // black.ini "aspect = 16:10": wide picture at 16:10 instead of 16:9
+    bool aspect_auto = true;        // no "aspect" key, or "auto": the picture's shape follows the window / monitor live
     // The game's language (language.cpp): "auto" = the Windows user interface language, or a short name
     // (en es de fr it ja ko zh). The PAL disc carries several languages and its loading video is per language;
     // the NTSC-U disc has English only and always stays on English.

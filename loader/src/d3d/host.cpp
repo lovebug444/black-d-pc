@@ -49,6 +49,33 @@ constexpr UINT WM_APP_DISPLAY = WM_APP + 0x55;    // the render size changed (up
 
 bool is_fullscreen() { return !(GetWindowLongW(g_hwnd, GWL_STYLE) & WS_OVERLAPPEDWINDOW); }
 
+float g_desk_aspect = 16.0f / 9.0f; // the monitor's shape, refreshed on WM_DISPLAYCHANGE
+
+static float desk_aspect_now()
+{
+    DEVMODEW desk = {};
+    desk.dmSize = sizeof desk;
+    MONITORINFOEXW mi;
+    mi.cbSize = sizeof mi;
+    if (GetMonitorInfoW(MonitorFromWindow(g_hwnd, MONITOR_DEFAULTTOPRIMARY), &mi) &&
+        EnumDisplaySettingsW(mi.szDevice, ENUM_CURRENT_SETTINGS, &desk))
+        return desk.dmPelsHeight ? (float)desk.dmPelsWidth / desk.dmPelsHeight : 16.0f / 9.0f;
+    return 16.0f / 9.0f;
+}
+
+// The picture's shape right now: the window's own ratio windowed (it follows any resize), the monitor's
+// fullscreen, clamped to 4:3..21:9. With aspect = auto in black.ini this is what the game re-renders for.
+float host_picture_ratio(void)
+{
+    float r;
+    if (!g_cfg.aspect_auto) r = g_cfg.aspect10 ? 1.6f : (g_cfg.widescreen ? 16.0f / 9.0f : 4.0f / 3.0f);
+    else if (is_fullscreen()) r = g_desk_aspect;
+    else r = g_win_h > 0 ? (float)g_win_w / (float)g_win_h : 16.0f / 9.0f;
+    if (r < 4.0f / 3.0f) r = 4.0f / 3.0f;
+    if (r > 7.0f / 3.0f) r = 7.0f / 3.0f;
+    return r;
+}
+
 // Fullscreen at a fixed render height (PC SETTINGS > VIDEO > RESOLUTION 480P-2160P; user, 2026-11-13, issue #40):
 // the display is switched to a mode of that height with the desktop's shape (the panel's: 1280x720 for 720P on a
 // 16:9 screen; a 4:3 picture is pillarboxed in it as in any window), 32-bit, the desktop's refresh rate if it has
@@ -98,6 +125,7 @@ void apply_display_mode()
         desk.dmSize = sizeof desk;
         EnumDisplaySettingsW(mi.szDevice, ENUM_REGISTRY_SETTINGS, &desk);
         float desk_aspect = desk.dmPelsHeight ? (float)desk.dmPelsWidth / desk.dmPelsHeight : 16.0f / 9.0f;
+        g_desk_aspect = desk_aspect;
         float want_w = h * desk_aspect, best_score = 0;
         DEVMODEW dm = {};
         dm.dmSize = sizeof dm;
@@ -183,6 +211,7 @@ void frame_extra(int *fw, int *fh)
 // whichever dimension was dragged further.
 void keep_aspect(WPARAM edge, RECT *r)
 {
+    if (g_cfg.aspect_auto) return; // any window shape: the picture re-renders for it (device.cpp)
     int fw, fh;
     frame_extra(&fw, &fh);
     int cw = r->right - r->left - fw, ch = r->bottom - r->top - fh;
@@ -276,7 +305,12 @@ LRESULT CALLBACK wndproc(HWND h, UINT msg, WPARAM wp, LPARAM lp)
         settings_save();
         request_exit(0, "window closed");
         return 0;
+    case WM_DISPLAYCHANGE:
+        g_desk_aspect = desk_aspect_now();
+        apply_display_mode();
+        return 0;
     case WM_APP_DISPLAY:
+        g_desk_aspect = desk_aspect_now();
         apply_display_mode();
         return 0;
     case WM_APP_FULLSCREEN: // PC SETTINGS > DISPLAY > FULLSCREEN (fe/pc_settings.cpp)
@@ -309,7 +343,8 @@ LRESULT CALLBACK wndproc(HWND h, UINT msg, WPARAM wp, LPARAM lp)
         if (g_hwnd) {
             int fw, fh;
             frame_extra(&fw, &fh);
-            ((MINMAXINFO *)lp)->ptMinTrackSize = {320 + fw, 320 * g_aspect_h / g_aspect_w + fh};
+            if (g_cfg.aspect_auto) ((MINMAXINFO *)lp)->ptMinTrackSize = {320 + fw, 200 + fh};
+            else ((MINMAXINFO *)lp)->ptMinTrackSize = {320 + fw, 320 * g_aspect_h / g_aspect_w + fh};
         }
         return 0;
     case WM_APP_CAPTURE: // from the input poll: pause frees the mouse, resuming play takes it again

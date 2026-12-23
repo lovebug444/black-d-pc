@@ -136,7 +136,7 @@ bool g_scissor_on;
 void setup_render_scale(int pic_w, int pic_h)
 {
     // the anamorphic de-squeeze: the game draws its wide picture (16:9 or 16:10) into 4:3 buffers
-    float aspect = g_cfg.widescreen ? (g_cfg.aspect10 ? 1.2f : 4.0f / 3.0f) : 1.0f, w = (float)g_width, h = (float)g_height;
+    float aspect = host3d::host_picture_ratio() / (4.0f / 3.0f), w = (float)g_width, h = (float)g_height;
     float sx = g_cfg.scale * aspect, sy = g_cfg.scale;
     if (g_cfg.render_native && pic_w > 0 && pic_h > 0) {
         sx = pic_w * g_cfg.render_factor / w;
@@ -897,8 +897,13 @@ HRESULT __stdcall Direct3D_CreateDevice(uint32_t Adapter, uint32_t DeviceType, u
     g_height = pp->BackBufferHeight ? pp->BackBufferHeight : 480;
     // The window and the host back buffer are the screen-sized output; the game renders into host render
     // targets at Xbox size x render scale, filtered into the back buffer at Swap.
-    if (!host3d::open_window(g_cfg.window_w, g_cfg.window_h, g_cfg.widescreen ? 16 : 4,
-                             g_cfg.widescreen ? (g_cfg.aspect10 ? 10 : 9) : 3))
+    int aw0 = g_cfg.widescreen ? 16 : 4, ah0 = g_cfg.widescreen ? (g_cfg.aspect10 ? 10 : 9) : 3;
+    if (g_cfg.aspect_auto) { // the initial shape only: the picture re-renders for the window's own ratio after
+        ah0 = 9;
+        aw0 = (int)lroundf(host3d::host_picture_ratio() * 9.0f);
+        if (aw0 < 4) aw0 = 4;
+    }
+    if (!host3d::open_window(g_cfg.window_w, g_cfg.window_h, aw0, ah0))
         return D3DERR_NOTAVAILABLE;
     if (!host3d::create_device()) return D3DERR_NOTAVAILABLE;
     RECT frame, pic; // the picture's size in the window (for --resolution native)
@@ -2157,9 +2162,46 @@ Surface *__stdcall D3DDevice_GetDepthStencilSurface2()
 
 // ---- transforms, viewport, lights ----
 
+namespace {
+// The game keeps the aspect it divides the projection height by in a float inside the renderer (fov.cpp:
+// 1.778 in widescreen, 1.333 in 4:3). Find the slot once and rewrite it every frame so the game re-renders
+// for whatever shape the window or monitor has right now (host_picture_ratio).
+int g_aspect_off = -2; // -2: not calibrated yet; -1: not found
+int g_aspect_tries = 0;
+void aspect_probe()
+{
+    uint32_t renderer = *(const uint32_t *)(uintptr_t)xbe_va(0x002D12B8);
+    if (!renderer) {
+        if (++g_aspect_tries > 600) g_aspect_off = -1;
+        return;
+    }
+    const float expect = g_cfg.widescreen ? 1.778f : 1.3333f;
+    const uint32_t cand[2] = {renderer + 0x74, renderer + 0x7B4}; // renderer+0x74, or camera+0x74
+    for (int i = 0; i < 2; i++) {
+        float v = 0;
+        memcpy(&v, (const void *)(uintptr_t)cand[i], 4);
+        if (v > 1.0f && v < 3.0f && std::fabs(v - expect) < 0.05f) {
+            g_aspect_off = (int)(cand[i] - renderer);
+            logf("aspect: the game's projection-aspect float is at renderer+0x%x (%.3f); it follows the window now", g_aspect_off, v);
+            return;
+        }
+    }
+    if (++g_aspect_tries > 600) g_aspect_off = -1;
+}
+} // namespace
+
 void __stdcall D3DDevice_SetTransform(uint32_t State, const D3DMATRIX *pMatrix)
 {
     DTRACE("%u, %p", State, pMatrix);
+    if (g_aspect_off == -2) aspect_probe();
+    if (State == 1 && g_aspect_off >= 0) { // D3DTS_PROJECTION: after this frame's view setup, retarget the next one
+        uint32_t renderer = *(const uint32_t *)(uintptr_t)xbe_va(0x002D12B8);
+        if (renderer) {
+            float *slot = (float *)(uintptr_t)(renderer + g_aspect_off);
+            float r = host3d::host_picture_ratio();
+            if (*slot != r) *slot = r;
+        }
+    }
     if (State >= 10) return;
     g_st.transforms[State] = *pMatrix;
     memcpy(g_dev + DEV_TRANSFORMS + State * 0x40, pMatrix, 0x40);

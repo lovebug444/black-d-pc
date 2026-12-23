@@ -30,6 +30,7 @@ void set_fullscreen(bool on);  // from any thread (PC SETTINGS > VIDEO > FULLSCR
 bool fullscreen();
 // From any thread after a render-size change: fullscreen at a fixed height (480P-2160P) switches the display to a
 // mode of that height while the game is in front; otherwise the desktop mode (host.cpp apply_display_mode).
+float host_picture_ratio(void); // the picture's shape right now (window ratio windowed, monitor fullscreen)
 void update_display_mode();
 void mouse_take(int *dx, int *dy, int *wheel);
 int mouse_buttons();
